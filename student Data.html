@@ -1,0 +1,565 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Student Data Presentation</title>
+
+<style>
+
+body{
+margin:0;
+font-family:Arial;
+background:#eef2f5;
+}
+
+/* LOGIN BOX */
+
+#roleBox{
+position:fixed;
+inset:0;
+background:rgba(0,0,0,0.6);
+display:flex;
+justify-content:center;
+align-items:center;
+}
+
+#roleBox .box{
+background:white;
+padding:25px;
+border-radius:10px;
+width:320px;
+text-align:center;
+}
+
+#roleBox button{
+width:100%;
+padding:10px;
+margin-top:10px;
+cursor:pointer;
+}
+
+/* MAIN APP */
+
+#app{
+display:none;
+}
+
+header{
+background:#2c3e50;
+color:white;
+padding:15px;
+text-align:center;
+}
+
+.logout{
+background:#e74c3c;
+width:120px;
+margin-top:10px;
+}
+
+.container{
+padding:20px;
+}
+
+input,select,button,textarea{
+width:100%;
+padding:10px;
+margin-bottom:10px;
+border-radius:5px;
+border:1px solid #ccc;
+}
+
+button{
+background:#27ae60;
+color:white;
+border:none;
+cursor:pointer;
+}
+
+button:hover{
+background:#219150;
+}
+
+.delete-btn{background:#e74c3c;}
+.edit-btn{background:#f39c12;}
+.view-btn{background:#2980b9;}
+
+.form-box{
+background:white;
+padding:15px;
+border-radius:8px;
+margin-bottom:20px;
+box-shadow:0 4px 6px rgba(0,0,0,0.1);
+}
+
+.cards{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+gap:15px;
+}
+
+.card{
+background:white;
+padding:15px;
+border-radius:8px;
+box-shadow:0 4px 6px rgba(0,0,0,0.1);
+}
+
+table{
+width:100%;
+margin-top:30px;
+border-collapse:collapse;
+background:white;
+}
+
+th,td{
+padding:10px;
+border:1px solid #ccc;
+text-align:center;
+}
+
+th{
+background:#2980b9;
+color:white;
+}
+
+/* PROFILE POPUP */
+
+#popup{
+display:none;
+position:fixed;
+inset:0;
+background:rgba(0,0,0,0.6);
+justify-content:center;
+align-items:center;
+}
+
+#popup .profile{
+background:white;
+padding:20px;
+border-radius:10px;
+width:350px;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+
+<div id="roleBox">
+
+<div class="box">
+
+<h2>Teacher Login</h2>
+<button onclick="teacherLogin()">Login as Teacher</button>
+
+<hr>
+
+<h3>Student Login</h3>
+<input id="studentRollLogin" placeholder="Enter Roll Number">
+<button onclick="studentLogin()">Login as Student</button>
+
+</div>
+</div>
+
+<!-- MAIN APP -->
+
+<div id="app">
+
+<header>
+
+<h1>Student Data Presentation</h1>
+
+<p id="roleText"></p>
+
+<p id="totalStudents"></p>
+
+<button class="logout" onclick="logout()">Logout</button>
+
+</header>
+
+<div class="container">
+
+<div class="form-box" id="formBox">
+
+<h3>Add Student</h3>
+
+<input id="roll" type="number" placeholder="Roll Number">
+<input id="name" placeholder="Student Name">
+<input id="father" placeholder="Father Name">
+<input id="dob" type="date">
+
+<select id="gender">
+<option value="">Gender</option>
+<option>Male</option>
+<option>Female</option>
+<option>Other</option>
+</select>
+
+<input id="className" placeholder="Class">
+<input id="section" placeholder="Section">
+<input id="marks" type="number" placeholder="Marks">
+<input id="phone" placeholder="Phone">
+<input id="email" placeholder="Email">
+
+<textarea id="address" placeholder="Address"></textarea>
+
+<button onclick="addStudent()">Add Student</button>
+
+</div>
+
+<input id="search" placeholder="Search Student" onkeyup="searchStudent()">
+
+<div class="cards" id="studentCards"></div>
+
+<table>
+
+<thead>
+<tr>
+<th>Roll</th>
+<th>Name</th>
+<th>Father</th>
+<th>DOB</th>
+<th>Gender</th>
+<th>Class</th>
+<th>Section</th>
+<th>Marks</th>
+<th>Phone</th>
+<th>Email</th>
+<th>Action</th>
+</tr>
+</thead>
+
+<tbody id="studentTable"></tbody>
+
+</table>
+
+</div>
+</div>
+
+<!-- POPUP PROFILE -->
+
+<div id="popup">
+
+<div class="profile">
+
+<h2>Student Profile</h2>
+
+<div id="profileData"></div>
+
+<button onclick="closePopup()">Close</button>
+
+</div>
+
+</div>
+
+<script>
+
+let role="";
+let loggedStudentRoll="";
+
+let students=JSON.parse(localStorage.getItem("students"))||[];
+
+function saveData(){
+localStorage.setItem("students",JSON.stringify(students));
+}
+
+/* TEACHER LOGIN */
+
+function teacherLogin(){
+
+role="Teacher";
+
+localStorage.setItem("role",role);
+
+roleBox.style.display="none";
+app.style.display="block";
+
+roleText.innerText="Logged in as Teacher";
+
+displayStudents(students);
+
+}
+
+/* STUDENT LOGIN */
+
+function studentLogin(){
+
+const rollLogin=studentRollLogin.value;
+
+const student=students.find(s=>s.roll==rollLogin);
+
+if(!student){
+alert("Student not found");
+return;
+}
+
+role="Student";
+
+loggedStudentRoll=rollLogin;
+
+localStorage.setItem("role",role);
+localStorage.setItem("studentRoll",rollLogin);
+
+roleBox.style.display="none";
+app.style.display="block";
+
+formBox.style.display="none";
+
+roleText.innerText="Logged in as Student (Roll "+rollLogin+")";
+
+displayStudents(students.filter(s=>s.roll==rollLogin));
+
+}
+
+/* LOGOUT */
+
+function logout(){
+
+localStorage.removeItem("role");
+localStorage.removeItem("studentRoll");
+
+location.reload();
+
+}
+
+/* ADD STUDENT */
+
+function addStudent(){
+
+if(role!=="Teacher"){
+alert("Only teacher can add students");
+return;
+}
+
+const student={
+
+roll:roll.value,
+name:name.value,
+father:father.value,
+dob:dob.value,
+gender:gender.value,
+class:className.value,
+section:section.value,
+marks:marks.value,
+phone:phone.value,
+email:email.value,
+address:address.value
+
+};
+
+if(Object.values(student).some(v=>v==="")){
+alert("Fill all fields");
+return;
+}
+
+students.push(student);
+
+saveData();
+
+displayStudents(students);
+
+document.querySelectorAll("input,textarea,select")
+.forEach(e=>e.value="");
+
+}
+
+/* DISPLAY */
+
+function displayStudents(data){
+
+studentCards.innerHTML="";
+studentTable.innerHTML="";
+
+totalStudents.innerText="Total Students : "+students.length;
+
+data.forEach((s,i)=>{
+
+studentCards.innerHTML+=`
+
+<div class="card">
+
+<h3>${s.name}</h3>
+<p>Roll : ${s.roll}</p>
+
+<button class="view-btn" onclick="viewStudent(${i})">
+View Details
+</button>
+
+${role==="Teacher"?
+`<button class="delete-btn" onclick="deleteStudent(${i})">
+Delete
+</button>`:""}
+
+</div>
+`;
+
+studentTable.innerHTML+=`
+
+<tr>
+
+<td>${s.roll}</td>
+<td>${s.name}</td>
+<td>${s.father}</td>
+<td>${s.dob}</td>
+<td>${s.gender}</td>
+<td>${s.class}</td>
+<td>${s.section}</td>
+<td>${s.marks}</td>
+<td>${s.phone}</td>
+<td>${s.email}</td>
+
+<td>
+
+<button class="view-btn"
+onclick="viewStudent(${i})">View</button>
+
+${role==="Teacher"?
+`<button class="edit-btn"
+onclick="editStudent(${i})">Edit</button>`:""}
+
+${role==="Teacher"?
+`<button class="delete-btn"
+onclick="deleteStudent(${i})">Delete</button>`:""}
+
+</td>
+
+</tr>
+
+`;
+
+});
+
+}
+
+/* DELETE */
+
+function deleteStudent(i){
+
+students.splice(i,1);
+
+saveData();
+
+displayStudents(students);
+
+}
+
+/* EDIT */
+
+function editStudent(i){
+
+const s=students[i];
+
+roll.value=s.roll;
+name.value=s.name;
+father.value=s.father;
+dob.value=s.dob;
+gender.value=s.gender;
+className.value=s.class;
+section.value=s.section;
+marks.value=s.marks;
+phone.value=s.phone;
+email.value=s.email;
+address.value=s.address;
+
+students.splice(i,1);
+
+saveData();
+
+}
+
+/* PROFILE VIEW */
+
+function viewStudent(i){
+
+const s=students[i];
+
+profileData.innerHTML=
+
+`
+<p><b>Roll:</b> ${s.roll}</p>
+<p><b>Name:</b> ${s.name}</p>
+<p><b>Father:</b> ${s.father}</p>
+<p><b>DOB:</b> ${s.dob}</p>
+<p><b>Gender:</b> ${s.gender}</p>
+<p><b>Class:</b> ${s.class}</p>
+<p><b>Section:</b> ${s.section}</p>
+<p><b>Marks:</b> ${s.marks}</p>
+<p><b>Phone:</b> ${s.phone}</p>
+<p><b>Email:</b> ${s.email}</p>
+<p><b>Address:</b> ${s.address}</p>
+`;
+
+popup.style.display="flex";
+
+}
+
+function closePopup(){
+
+popup.style.display="none";
+
+}
+
+/* SEARCH */
+
+function searchStudent(){
+
+const v=search.value.toLowerCase();
+
+displayStudents(
+
+students.filter(s=>
+
+s.name.toLowerCase().includes(v)||
+s.roll.includes(v)
+
+)
+
+);
+
+}
+
+/* AUTO LOGIN */
+
+let savedRole=localStorage.getItem("role");
+let savedRoll=localStorage.getItem("studentRoll");
+
+if(savedRole){
+
+role=savedRole;
+
+roleBox.style.display="none";
+app.style.display="block";
+
+if(role==="Teacher"){
+
+roleText.innerText="Logged in as Teacher";
+displayStudents(students);
+
+}
+
+if(role==="Student"){
+
+loggedStudentRoll=savedRoll;
+
+formBox.style.display="none";
+
+roleText.innerText="Logged in as Student (Roll "+savedRoll+")";
+
+displayStudents(students.filter(s=>s.roll==savedRoll));
+
+}
+
+}else{
+
+displayStudents(students);
+
+}
+
+</script>
+
+</body>
+</html>
